@@ -17,7 +17,7 @@
 # never compiles Rust under emulation, which is many times slower. When the
 # build machine and the target are the same CPU (a plain `docker build`, also
 # on a Raspberry Pi) nothing is cross-compiled and no extra toolchain is added.
-FROM --platform=$BUILDPLATFORM rust:1.88-bookworm AS build
+FROM --platform=$BUILDPLATFORM rust:1.88-trixie AS build
 ARG BUILDARCH
 ARG TARGETARCH
 WORKDIR /src
@@ -78,12 +78,12 @@ RUN mkdir /out \
     && mkdir -p /out/var/lib/deskwatch
 
 # ---- runtime stage ---------------------------------------------------------
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
 # Needs no package manager and no RUN step (a RUN here would need CPU emulation
 # for the arm64 image): the CA certificates (for HTTPS to GitHub, Azure DevOps
 # and TLS brokers) and the passwd/group files with the non-root user are
-# prepared in the build stage. Both are plain Debian bookworm files plus one line.
+# prepared in the build stage. Both are plain Debian trixie files plus one line.
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /out/passwd /etc/passwd
 COPY --from=build /out/group /etc/group
