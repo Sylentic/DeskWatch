@@ -7,6 +7,8 @@ All notable changes to DeskWatch are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0]
+
 ### Added
 
 - **Alerting Kiosk (opt-in).** A second way to use the dashboard, for a wall screen at a service desk: set
