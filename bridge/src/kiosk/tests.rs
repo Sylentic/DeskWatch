@@ -613,6 +613,8 @@ fn page_files_load_nothing_from_other_hosts() {
         ("index.html", INDEX_HTML),
         ("kiosk.css", KIOSK_CSS),
         ("kiosk.js", KIOSK_JS),
+        ("alerting.css", ALERTING_CSS),
+        ("alerting.js", ALERTING_JS),
     ] {
         assert!(
             !text.contains("https://"),
@@ -1228,4 +1230,80 @@ async fn a_dismissed_failure_stays_dismissed_after_a_restart() {
 fn page_opens_the_failed_run_from_the_pill() {
     let js = include_str!("../../kiosk/kiosk.js");
     assert!(js.contains("class=\"name link\""));
+}
+
+// ---- The Alerting Kiosk is separate from the normal dashboard ----
+
+#[test]
+fn the_normal_dashboard_does_not_carry_the_alerting_kiosk() {
+    // The page and the styles of the normal dashboard know nothing of the
+    // opt-in mode beyond the switch that loads it.
+    assert!(!INDEX_HTML.contains("alerting"));
+    assert!(!KIOSK_CSS.contains(".ah"));
+    assert!(!KIOSK_CSS.contains(".npill"));
+    for inner in [
+        "hostLevel",
+        "hostBlink",
+        "calmhead",
+        "noticeUntil",
+        "MAX_NOTICE_PILLS",
+    ] {
+        assert!(!KIOSK_JS.contains(inner), "kiosk.js carries {inner}");
+    }
+    // It only asks for the mode's files after the bridge says the mode is on.
+    assert!(KIOSK_JS.contains("alerting.js") && KIOSK_JS.contains("snap.layout.alerting"));
+    for inner in ["hostLevel", "calmhead"] {
+        assert!(ALERTING_JS.contains(inner) || ALERTING_CSS.contains(inner));
+    }
+}
+
+#[tokio::test]
+async fn the_alerting_files_are_served() {
+    let router = kiosk().router();
+    let (status, headers, body) = get(&router, "/alerting.js").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        headers[header::CONTENT_TYPE]
+            .to_str()
+            .unwrap()
+            .starts_with("text/javascript")
+    );
+    assert!(body.contains("DeskWatchAlerting"));
+    let (status, _, body) = get(&router, "/alerting.css").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains(".ah"));
+}
+
+#[test]
+fn notices_only_travel_when_the_alerting_kiosk_is_on() {
+    let notices = crate::notices::Notices::default();
+    notices
+        .save(
+            crate::notices::Input {
+                id: None,
+                kind: crate::notices::Kind::Problem,
+                text: "The NAS is slow".into(),
+                start: None,
+                end: None,
+            },
+            1_000,
+        )
+        .unwrap();
+    let mut composer = composer();
+
+    // Off (the default): the snapshot is the normal one, with no notices.
+    let mut normal = kiosk().with_notices(notices.clone());
+    normal.update(&mut composer, 1_100);
+    assert_eq!(json_of(&normal)["layout"]["alerting"], false);
+    assert!(json_of(&normal).get("notices").is_none());
+
+    // On: the notices come with it.
+    let config = KioskConfig {
+        host_view: crate::config::HostView::Alerting,
+        ..KioskConfig::default()
+    };
+    let mut alerting = Kiosk::new(&config).with_notices(notices);
+    alerting.update(&mut composer, 1_100);
+    assert_eq!(json_of(&alerting)["layout"]["alerting"], true);
+    assert_eq!(json_of(&alerting)["notices"][0]["text"], "The NAS is slow");
 }

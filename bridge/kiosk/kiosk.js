@@ -249,6 +249,8 @@
     };
   }
 
+
+
   function ciStale() {
     // Only the CI sources: a Prometheus outage does not make the PR list old.
     return (snap.sources || []).some(function (s) { return s.health !== 'ok' && /^(gitea|github|gitlab|bitbucket|azure_devops):/.test(s.id); });
@@ -342,6 +344,7 @@
     },
 
     hosts: function (p) {
+      if (p && p.view === 'alerting' && (snap.hosts || []).length) return alertingExt() ? alertingExt().hosts(snap.hosts) : { title: 'Hosts', body: '<div class="empty">Loading</div>' };
       if (p && p.view === 'detailed' && (snap.hosts || []).length) return hostsDetailed(snap.hosts);
       // The compact host view is a taller table: it adds the network rates, as
       // columns when it is two cells wide, else as a small line under each host.
@@ -772,8 +775,32 @@
       chip.hidden = true;
     };
   }
+  // The Alerting Kiosk is an opt-in mode with its own code (alerting.js, alerting.css).
+  // Nothing of it is loaded unless the bridge says the mode is on; see loadAlerting().
+  function alerting() { return !!(snap.layout && snap.layout.alerting); }
+  function alertingExt() { return alerting() ? window.DeskWatchAlerting || null : null; }
+  var alertingRequested = false;
+  function loadAlerting() {
+    if (alertingRequested || window.DeskWatchAlerting) { if (window.DeskWatchAlerting) initAlerting(); return; }
+    alertingRequested = true;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet'; link.href = 'alerting.css';
+    document.head.appendChild(link);
+    var script = document.createElement('script');
+    script.src = 'alerting.js';
+    script.onload = function () { initAlerting(); drawGrid(); renderBadges(); };
+    document.head.appendChild(script);
+  }
+  function initAlerting() {
+    window.DeskWatchAlerting.init({
+      esc: esc, $: $, nowS: nowS, rebootS: REBOOT_S,
+      skew: function () { return skew; }, snap: function () { return snap; },
+      redraw: function () { if (snap) drawGrid(); },
+      alertsOpen: function () { return alertsOpen; }, setAlertsOpen: function (v) { alertsOpen = v; }
+    });
+  }
   function visibleFailed() {
-    return snap.failed || [];
+    return alerting() ? [] : snap.failed || [];
   }
   function dismissFailed(id) {
     // id null: dismiss everything that is listed now.
@@ -830,8 +857,9 @@
   var alertsOpen = false;
   var SEV_NAME = { critical: 'Critical', warn: 'Warning', info: 'Info' };
   // Real alerts only: the ticker and the "is there a critical alert" check use these.
+  // The Alerting Kiosk shows no alerts at all: the host cards are the alerting.
   function realAlerts() {
-    return snap.alerts || [];
+    return alerting() ? [] : snap.alerts || [];
   }
   // With `[alerts] failed_as_alerts` every failed run that is not dismissed is
   // also a critical alert in the Alerts box and menu. Dismissing one dismisses
@@ -890,6 +918,8 @@
     if (chip) pop.style.left = Math.max(8, Math.min(chip.getBoundingClientRect().left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
   }
 
+
+
   function renderBadges() {
     var el = $('badges'), html = '';
     var names = { pr: 'open PRs', pipeline: 'failed', server: 'down', warn: 'with a problem', home: 'alerts' };
@@ -910,7 +940,8 @@
           '" title="Show the failed runs">' + n + ' failed</button>';
         return;
       }
-      if (b.icon === 'pr' && !b.count) return; // no open PRs: no badge
+      if (alerting() && (b.icon === 'pipeline' || b.icon === 'pr')) return; // the Alerting Kiosk is about hosts: no PR or pipeline badges
+      if (b.icon === 'pr' && !b.count) return; // no open PRs: no badge; the Alerting Kiosk has no PR badge at all
       html += '<span class="chip ' + esc(b.status) + '">' + b.count + ' ' + (names[b.icon] || '') + '</span>';
     });
     // The Alerts chip: every active alert, worst colour wins. Gone at 0, like Failed and Open PRs.
@@ -918,10 +949,13 @@
       : alerts.some(function (a) { return a.severity === 'warn'; }) ? 'warn' : alerts.length ? 'open' : 'ok';
     if (alerts.length) html += '<button type="button" class="chip ' + worst + ' action" data-alerts-toggle="1" aria-expanded="' + (alertsOpen ? 'true' : 'false') +
       '" title="Show the alerts">' + alerts.length + ' alerts</button>';
-    if (!alerts.length) alertsOpen = false;
+    if (!alerts.length && !alerting()) alertsOpen = false;
+    // The Alerting Kiosk shows the notices from the setup page instead of any badge.
+    if (alertingExt()) html = alertingExt().pills();
+    else if (alerting()) html = '';
     if (el.innerHTML !== html) el.innerHTML = html;
     renderFailedPop();
-    renderAlertsPop();
+    if (alerting()) { if (alertingExt()) alertingExt().pop(); } else renderAlertsPop();
   }
 
   // One listener each: the badge row and the popover are rebuilt on every snapshot.
@@ -978,7 +1012,7 @@
 
   function renderBanner() {
     var el = $('banner'), bar = $('progress');
-    var s = snap.screen, html = '', cls = '';
+    var s = alerting() ? null : snap.screen, html = '', cls = '';
     bar.hidden = true;
     if (s && s.level === 1 && s.data) {
       // A running job: the jobs widget has the detail, the header shows progress.
@@ -1124,6 +1158,7 @@
       });
     });
 
+    if (alerting()) { loadAlerting(); if (alertingExt()) alertingExt().track(); }
     var layout = snap.layout || { columns: 4, rows: 3, panels: [] };
     var setupOk = layout.setup && (myRole == null || myRole === 'admin');
     $('setup-link').hidden = !setupOk;
@@ -1550,6 +1585,8 @@
   // each opens it.
   var SRC_STATE = { auth_failed: 'sign-in refused', unreachable: 'not answering' };
   function renderSources() {
+    // The Alerting Kiosk shows hosts only; a source that is down still gets the pill in the header.
+    $('rail').hidden = alerting();
     var setup = snap.layout && snap.layout.setup;
     var html = (snap.sources || []).map(function (s) {
       var kind = kindOf(s.id), name = String(s.id).split(':').slice(1).join(':') || kind;
