@@ -7,6 +7,22 @@ All notable changes to DeskWatch are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0]
+
+### Added
+
+- **Alerting Kiosk (opt-in).** A second way to use the dashboard, for a wall screen at a service desk: set
+  `[kiosk] host_view = "alerting"` or pick **Alerting Kiosk** under Dashboard hosts on the setup page, and the whole
+  screen becomes the hosts. Hosts that need a look are big cards, the worst first, and light up yellow or red; a host
+  that gets worse blinks for a while. Hosts that are fine shrink to small chips, a strip of counts shows how many are
+  down, critical, warning and fine, and when everything is fine the screen says "All quiet". Pending security updates
+  and a needed restart count as warnings. In this mode the pipeline, pull request, alert and sources parts are not
+  shown. It is off by default and does not change the normal dashboard: its code and styles are separate files that the
+  page only loads when the mode is on. See [kiosk.md](docs/kiosk.md#alerting-kiosk).
+- **Notices for colleagues.** On the setup page (Dashboard) you can type short notices, planned work (blue) or a
+  problem (yellow), with a start and an end or "no end time yet". The Alerting Kiosk shows them as pills at the top
+  (three at most, then "+N more"). They take effect at once and are kept in `notices.json` in the data folder.
+
 ## [1.0.14]
 
 ### Changed

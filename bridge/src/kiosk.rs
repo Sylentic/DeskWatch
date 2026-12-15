@@ -60,6 +60,9 @@ pub const WRITE_TIMEOUT_S: u64 = 10;
 const INDEX_HTML: &str = include_str!("../kiosk/index.html");
 const KIOSK_CSS: &str = include_str!("../kiosk/kiosk.css");
 const KIOSK_JS: &str = include_str!("../kiosk/kiosk.js");
+// The Alerting Kiosk (opt-in): the page only asks for these when the mode is on.
+const ALERTING_CSS: &str = include_str!("../kiosk/alerting.css");
+const ALERTING_JS: &str = include_str!("../kiosk/alerting.js");
 
 /// The page has no inline scripts and loads nothing from other origins.
 /// `style-src` allows inline styles because the widgets set bar widths with
@@ -96,7 +99,7 @@ const DISMISSED_FILE: &str = "dismissed.json";
 /// reported yet and no run looks failed.
 const DISMISSED_KEEP_S: u64 = 7 * 24 * 3600;
 
-fn unix_now() -> u64 {
+pub(crate) fn unix_now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
@@ -154,6 +157,8 @@ pub struct Kiosk {
     clicked: SharedClicked,
     /// Firefox container per source type, for the page's links.
     containers: Option<crate::supervisor::Containers>,
+    /// Notices typed on the setup page, shown on the Alerting Kiosk.
+    notices: Option<crate::notices::Notices>,
 }
 
 impl Kiosk {
@@ -173,6 +178,7 @@ impl Kiosk {
             update: None,
             clicked: SharedClicked::default(),
             containers: None,
+            notices: None,
         }
     }
 
@@ -188,6 +194,13 @@ impl Kiosk {
     /// when a source names one.
     pub fn with_containers(mut self, containers: crate::supervisor::Containers) -> Self {
         self.containers = Some(containers);
+        self
+    }
+
+    /// Send the notices from the setup page, as `"notices"`: the ones showing
+    /// or still to come. The page shows them on the Alerting Kiosk once started.
+    pub fn with_notices(mut self, notices: crate::notices::Notices) -> Self {
+        self.notices = Some(notices);
         self
     }
 
@@ -278,6 +291,14 @@ impl Kiosk {
                 "/kiosk.js",
                 get(|| asset("text/javascript; charset=utf-8", KIOSK_JS)),
             )
+            .route(
+                "/alerting.css",
+                get(|| asset("text/css; charset=utf-8", ALERTING_CSS)),
+            )
+            .route(
+                "/alerting.js",
+                get(|| asset("text/javascript; charset=utf-8", ALERTING_JS)),
+            )
             .merge(api)
             .with_state(state)
     }
@@ -293,6 +314,14 @@ impl Kiosk {
             let containers = containers.read().unwrap_or_else(|e| e.into_inner());
             if !containers.is_empty() {
                 value["containers"] = json!(*containers);
+            }
+        }
+        // Notices belong to the Alerting Kiosk only: the normal dashboard's snapshot is unchanged.
+        let alerting = self.layout["alerting"].as_bool().unwrap_or(false);
+        if let (true, Some(notices)) = (alerting, &self.notices) {
+            let current = notices.current(now);
+            if !current.is_empty() {
+                value["notices"] = json!(current);
             }
         }
         if let Some(update) = self.update.as_ref().and_then(|u| u.get()) {
@@ -372,6 +401,7 @@ fn layout_json(config: &KioskConfig) -> Value {
     };
     json!({
         "columns": config.columns, "rows": config.rows, "panels": panels,
+        "alerting": config.alerting(),
         "theme": { "mode": config.theme, "night_from": config.night_from, "night_to": config.night_to },
         "pixel_shift_s": shift_s,
     })
