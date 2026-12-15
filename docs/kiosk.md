@@ -83,11 +83,17 @@ they are). The Open PRs badge is not shown in this mode.
 - Nothing else raises a flag here: the red "Failed" notice, the failed and alerts chips, the alert ticker and pill (so
   Home Assistant, Alertmanager and script alerts), the Open PRs badge and the Sources bar are all off in this mode. The
   host cards are the alerting. A source that goes down still gets its pill in the header.
-- Hosts that need a look come first, the worst first. The rest keep the order from the Hosts page of Setup.
+- **Focus**: hosts that need a look are big cards at the top, the worst first. Hosts that are fine shrink to small
+  chips below them (hover one for its numbers), in the order from the Hosts page of Setup. A strip of counts (down,
+  critical, warning, fine) sits above the cards.
+- **Calm**: when every host is fine the screen says "All quiet" and shows only the small chips.
 - A host that **gets worse** blinks: yellow for 10 seconds, red (or down) for 30 seconds. After that the card stays lit
   and steady. What was already wrong when the page was opened does not blink. Browsers set to "reduce motion" do not
   blink.
 - Windows hosts work through Prometheus with windows_exporter like any other host ([hosts.md](hosts.md)).
+- **Separate from the normal dashboard.** The mode is off by default and has its own files, `alerting.js` and
+  `alerting.css`. The page only loads them when the bridge says the mode is on, and the snapshot only carries notices
+  then. With the mode off the dashboard, its styles and its data are exactly the normal ones.
 - **Notices** typed on the [setup page](setup-page.md#dashboard-hosts) are the only pills at the top: yellow for a
   problem ("The NAS is slow, end unknown"), blue for planned work ("Patching all servers, until 23:00"). Each shows
   from its start until its end, problems first. At most three are shown; more go behind a "+N more" pill that opens

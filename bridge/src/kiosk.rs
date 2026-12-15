@@ -60,6 +60,9 @@ pub const WRITE_TIMEOUT_S: u64 = 10;
 const INDEX_HTML: &str = include_str!("../kiosk/index.html");
 const KIOSK_CSS: &str = include_str!("../kiosk/kiosk.css");
 const KIOSK_JS: &str = include_str!("../kiosk/kiosk.js");
+// The Alerting Kiosk (opt-in): the page only asks for these when the mode is on.
+const ALERTING_CSS: &str = include_str!("../kiosk/alerting.css");
+const ALERTING_JS: &str = include_str!("../kiosk/alerting.js");
 
 /// The page has no inline scripts and loads nothing from other origins.
 /// `style-src` allows inline styles because the widgets set bar widths with
@@ -288,6 +291,14 @@ impl Kiosk {
                 "/kiosk.js",
                 get(|| asset("text/javascript; charset=utf-8", KIOSK_JS)),
             )
+            .route(
+                "/alerting.css",
+                get(|| asset("text/css; charset=utf-8", ALERTING_CSS)),
+            )
+            .route(
+                "/alerting.js",
+                get(|| asset("text/javascript; charset=utf-8", ALERTING_JS)),
+            )
             .merge(api)
             .with_state(state)
     }
@@ -305,7 +316,9 @@ impl Kiosk {
                 value["containers"] = json!(*containers);
             }
         }
-        if let Some(notices) = &self.notices {
+        // Notices belong to the Alerting Kiosk only: the normal dashboard's snapshot is unchanged.
+        let alerting = self.layout["alerting"].as_bool().unwrap_or(false);
+        if let (true, Some(notices)) = (alerting, &self.notices) {
             let current = notices.current(now);
             if !current.is_empty() {
                 value["notices"] = json!(current);
