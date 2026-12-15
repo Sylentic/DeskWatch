@@ -42,7 +42,7 @@ Contents: [1. Build the image](#1-build-the-image) · [2. Try the demo](#2-try-t
 
 If no published image fits (section 10), build it from the source. The [`Dockerfile`](../Dockerfile) at the repository root
 has two stages: the official Rust image compiles the release binary (`cargo build --release --locked`, Rust 1.88
-like the rest of the project), and only that binary is copied into a `debian:bookworm-slim` image together with the CA
+like the rest of the project), and only that binary is copied into a `debian:trixie-slim` image together with the CA
 certificates. The result is about 130 MB, runs as user `deskwatch` (uid 10001, not root).
 
 ```sh
