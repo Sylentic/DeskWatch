@@ -7,6 +7,11 @@ All notable changes to DeskWatch are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The Docker image is based on Debian 13 (trixie)** instead of Debian 12 (bookworm), for both the build and the
+  runtime stage. The Rust version of the build image still follows the MSRV (1.88).
+
 ## [1.0.13]
 
 ### Changed
