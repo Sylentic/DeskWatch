@@ -7,10 +7,14 @@ All notable changes to DeskWatch are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.14]
+
 ### Changed
 
 - **The Docker image is based on Debian 13 (trixie)** instead of Debian 12 (bookworm), for both the build and the
   runtime stage. The Rust version of the build image still follows the MSRV (1.88).
+- **Dependencies updated.** serde_json 1.0.157 (fixes RUSTSEC-2026-0649, 0650 and 0659), serde 1.0.230 (the
+  yanked 1.0.229 is gone), nix 0.32, and patch updates of anyhow, getrandom, sha2, toml and rcgen.
 
 ## [1.0.13]
 
