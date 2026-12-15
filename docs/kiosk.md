@@ -68,7 +68,7 @@ GPU. In `bridge.toml` or `sources.toml` that is `gpu_names = ["3060", "1650"]` a
 The plain GPU, VRAM and GPU temp figures then show the busiest GPU, so the "needs a look" warning and the graph work as
 with one GPU. Several GPUs per host are only tested against mock data, not on a real multi-GPU machine.
 
-### Alerting Kiosk (planned for 1.1.0)
+### Alerting Kiosk
 
 `[kiosk] host_view = "alerting"`, or **Dashboard hosts** on the [setup page](setup-page.md), turns the whole screen into
 a wall of small host cards: CPU, RAM, disk and GPU (if the host has one) with a bar each, and a line for pending updates

@@ -108,7 +108,7 @@ of the screen: **New notice** asks for the kind (planned work, a blue pill, or s
 message of up to 80 characters, and when it starts and ends (or "No end time yet"). The list shows what is showing now
 and what is coming up, each with Edit and End now (or Delete); ended notices fold away under **Show** and are removed
 after 7 days. Notices take effect at once, without a restart, and are kept in `notices.json` in the data folder. See
-[kiosk.md](kiosk.md#alerting-kiosk-planned-for-110).
+[kiosk.md](kiosk.md#alerting-kiosk).
 
 ## Hosts
 
