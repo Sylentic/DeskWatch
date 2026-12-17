@@ -1,0 +1,44 @@
+# Settings for cargo-deny (https://embarkstudios.github.io/cargo-deny/).
+# Run it with: cargo deny check
+# Known and assessed advisories are explained in docs/security-advisories.md.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+ignore = [
+    # rustls-webpki 0.102.8 via rumqttc 0.25.1. Only used for an error type,
+    # the real certificate checks use rustls-webpki 0.103.x. Remove these five
+    # lines when rumqttc moves to a newer rustls-webpki.
+    { id = "RUSTSEC-2026-0049", reason = "see docs/security-advisories.md" },
+    { id = "RUSTSEC-2026-0098", reason = "see docs/security-advisories.md" },
+    { id = "RUSTSEC-2026-0099", reason = "see docs/security-advisories.md" },
+    { id = "RUSTSEC-2026-0104", reason = "see docs/security-advisories.md" },
+    { id = "RUSTSEC-2026-0382", reason = "see docs/security-advisories.md" },
+]
+
+[licenses]
+version = 2
+# DeskWatch itself is MIT OR Apache-2.0; only permissive licenses are allowed.
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+    "MPL-2.0",
+    "OpenSSL",
+    "CDLA-Permissive-2.0",
+]
+
+[bans]
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

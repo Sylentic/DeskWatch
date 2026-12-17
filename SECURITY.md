@@ -18,4 +18,5 @@ Only the latest release gets fixes.
 - Without a password the dashboard has no login. Keep it on your own network until you have set one
   ([docs/auth.md](docs/auth.md)) and, across untrusted networks, HTTPS ([docs/https.md](docs/https.md)).
 - Secrets are read from credential files, never from the config file ([docs/data-dir.md](docs/data-dir.md)).
+- Known and assessed dependency advisories are listed in [docs/security-advisories.md](docs/security-advisories.md).
 - Never paste tokens, passwords, hostnames or IP addresses into an issue.
